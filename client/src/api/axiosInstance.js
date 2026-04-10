@@ -1,9 +1,7 @@
 import axios from "axios";
 
-const baseURL =
-  import.meta.env.REACT_APP_API_URL ||
-  import.meta.env.VITE_API_URL ||
-  "http://localhost:5000";
+// ✅ FIXED - Backend runs on PORT 5000
+const baseURL = "http://localhost:5000";
 
 let unauthorizedHandler = null;
 
@@ -11,18 +9,31 @@ export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;
 }
 
-export const axiosInstance = axios.create({ baseURL });
+export const axiosInstance = axios.create({ 
+  baseURL,  // http://localhost:5000
+  timeout: 15000,  // 15 seconds
+  headers: {
+    "Content-Type": "application/json",
+  }
+});
 
 axiosInstance.interceptors.request.use((config) => {
+  console.log("🔄 Request:", config.method?.toUpperCase(), config.url);  // Debug
   const token = localStorage.getItem("authToken");
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
 axiosInstance.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    console.log("✅ Response:", response.config.url);  // Debug
+    return response;
+  },
   (error) => {
-    if (error.response?.status === 401 && unauthorizedHandler) unauthorizedHandler();
+    console.error("❌ Error:", error.response?.status, error.config?.url);  // Debug
+    if (error.response?.status === 401 && unauthorizedHandler) {
+      unauthorizedHandler();
+    }
     return Promise.reject(error);
   }
 );
